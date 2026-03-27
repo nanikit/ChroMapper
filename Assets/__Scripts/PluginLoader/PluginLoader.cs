@@ -7,7 +7,16 @@ using UnityEngine;
 internal class PluginLoader : MonoBehaviour
 {
     private const string pluginDir = "Plugins";
-    private const bool loadPluginsInEditor = false;
+
+    internal const string loadPluginsInEditorPrefKey = "CM_LoadPluginsInEditor";
+    internal const bool loadPluginsInEditorDefault = false;
+
+#if UNITY_EDITOR
+    private static bool LoadPluginsInEditor =>
+        UnityEditor.EditorPrefs.GetBool(loadPluginsInEditorPrefKey, loadPluginsInEditorDefault);
+#else
+    private const bool LoadPluginsInEditor = true;
+#endif
 
     //there shouldn't be any issues with making this static, but if there are let me know
     private static readonly List<Plugin> plugins = new List<Plugin>();
@@ -23,7 +32,7 @@ internal class PluginLoader : MonoBehaviour
     private void Start()
     {
         DontDestroyOnLoad(gameObject);
-        if (!Application.isEditor || loadPluginsInEditor) LoadAssemblies();
+        if (!Application.isEditor || LoadPluginsInEditor) LoadAssemblies();
     }
 
     private void OnDestroy() => BroadcastEvent<ExitAttribute>();
