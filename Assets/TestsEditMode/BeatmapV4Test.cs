@@ -1,10 +1,15 @@
 using System;
+using System.IO;
+using System.Reflection;
 using Beatmap.Base;
+using Beatmap.Base.Customs;
 using Beatmap.Enums;
+using Beatmap.Info;
 using Beatmap.V3;
 using Beatmap.V4;
 using NUnit.Framework;
 using SimpleJSON;
+using UnityEngine;
 
 namespace TestsEditMode
 {
@@ -182,6 +187,75 @@ namespace TestsEditMode
         }
 
         [Test]
+        public void OfficialBookmarkOutputJsonPreservesBookmarkColors()
+        {
+            var difficulty = new BaseDifficulty
+            {
+                Bookmarks =
+                {
+                    new BaseBookmark
+                    {
+                        JsonTime = 4,
+                        Name = "Warmup",
+                        Color = new Color(1f, 0.25f, 0.5f, 1f)
+                    },
+                    new BaseBookmark
+                    {
+                        JsonTime = 8,
+                        Name = "Drop",
+                        Color = new Color(0.125f, 0.75f, 1f, 0.5f)
+                    }
+                }
+            };
+
+            var outputJson = GetOfficialBookmarkOutputJson(difficulty);
+
+            Assert.AreEqual(ColorUtility.ToHtmlStringRGBA(difficulty.Bookmarks[0].Color),
+                outputJson["bookmarks"][0]["color"].Value);
+            Assert.AreEqual(ColorUtility.ToHtmlStringRGBA(difficulty.Bookmarks[1].Color),
+                outputJson["bookmarks"][1]["color"].Value);
+        }
+
+        [Test]
+        public void LoadBookmarksFromOfficialEditorPreservesBookmarkColors()
+        {
+            var temporaryDirectory = Path.Combine(Path.GetTempPath(), $"{nameof(BeatmapV4Test)}-{Guid.NewGuid():N}");
+            var bookmarksDirectory = Path.Combine(temporaryDirectory, "Bookmarks");
+            Directory.CreateDirectory(bookmarksDirectory);
+
+            try
+            {
+                var infoDifficultySet = new InfoDifficultySet { Characteristic = "Standard" };
+                var infoDifficulty = new InfoDifficulty(infoDifficultySet) { Difficulty = "Expert" };
+                var bookmarksFile = Path.Combine(bookmarksDirectory, infoDifficulty.BookmarkFileName);
+                File.WriteAllText(bookmarksFile, @"
+{
+    ""name"": ""ChroMapper"",
+    ""characteristic"": ""Standard"",
+    ""difficulty"": ""Expert"",
+    ""color"": ""00FFFF"",
+    ""bookmarks"": [
+        {""beat"": 4, ""label"": ""Warmup"", ""text"": ""Warmup"", ""color"": ""FF4080FF""},
+        {""beat"": 8, ""label"": ""Drop"", ""text"": ""Drop"", ""color"": ""20BFFF80""}
+    ]
+}");
+
+                var map = new BaseDifficulty();
+                var info = new BaseInfo { Directory = temporaryDirectory };
+
+                V4Difficulty.LoadBookmarksFromOfficialEditor(map, info, infoDifficulty);
+
+                Assert.AreEqual(2, map.Bookmarks.Count);
+                Assert.AreEqual(new Color(1f, 64 / 255f, 128 / 255f, 1f), map.Bookmarks[0].Color);
+                Assert.AreEqual(new Color(32 / 255f, 191 / 255f, 1f, 128 / 255f), map.Bookmarks[1].Color);
+            }
+            finally
+            {
+                Directory.Delete(temporaryDirectory, true);
+            }
+        }
+
+        [Test]
         public void GetOutputJsonAfterSwitchingToV3()
         {
             var difficulty = V4Difficulty.GetFromJson(JSONNode.Parse(beatmapFileJson), "");
@@ -191,6 +265,14 @@ namespace TestsEditMode
             var reparsed = V3Difficulty.GetFromJson(outputJson, "");
             
             AssertBeatmap(reparsed, containsRotationEvent: true, containsNJSEvent: false); // This should have compatible stuff
+        }
+
+        private static JSONNode GetOfficialBookmarkOutputJson(BaseDifficulty difficulty)
+        {
+            var method = typeof(BaseDifficulty).GetMethod(
+                "GetOfficialBookmarkOutputJson",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            return (JSONNode)method.Invoke(difficulty, new object[] { "Standard", "Expert" });
         }
 
         private static void AssertBeatmap(BaseDifficulty difficulty, bool containsRotationEvent = false, bool containsNJSEvent = false)

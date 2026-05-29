@@ -618,7 +618,9 @@ namespace Beatmap.V4
                 {
                     JsonTime = jsonObj["beat"].AsFloat,
                     Name = jsonObj["text"].Value,
-                    Color = color
+                    Color = jsonObj.HasKey("color")
+                        ? jsonObj["color"].ReadHtmlStringColor(color)
+                        : color
                 })
                 .ToList();
 

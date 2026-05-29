@@ -492,6 +492,7 @@ namespace Beatmap.Base
                 bookmarkObject["beat"] = bookmark.JsonTime;
                 bookmarkObject["label"] = bookmark.Name;
                 bookmarkObject["text"] = bookmark.Name;
+                bookmarkObject["color"] = ColorUtility.ToHtmlStringRGBA(bookmark.Color);
                 bookmarksNode.Add(bookmarkObject);
             }
 

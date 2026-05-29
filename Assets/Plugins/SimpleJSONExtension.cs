@@ -7,14 +7,16 @@ namespace SimpleJSON
 {
     public partial class JSONNode
     {
-        public Color ReadHtmlStringColor()
+        public Color ReadHtmlStringColor() => ReadHtmlStringColor(Color.white);
+
+        public Color ReadHtmlStringColor(Color defaultColor)
         {
-            if (IsString && ColorUtility.TryParseHtmlString($"#{Value}", out var color))
+            if (IsString && ColorUtility.TryParseHtmlString($"#{Value.TrimStart('#')}", out var color))
             {
                 return color;
             }
 
-            return Color.white;
+            return defaultColor;
         }
     }
     
