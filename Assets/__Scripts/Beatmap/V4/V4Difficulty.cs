@@ -150,6 +150,10 @@ namespace Beatmap.V4
                     SimpleJSONHelper.RemovePropertiesWithDefaultValues(json);
                 }
 
+                var customDataJson = GetOutputCustomJsonData(difficulty);
+                if (customDataJson.Children.Any())
+                    json["customData"] = customDataJson;
+
                 return json;
             }
             catch (Exception e)
@@ -159,6 +163,17 @@ namespace Beatmap.V4
                     "This is bad. You are recommended to restart ChroMapper; progress made after this point is not guaranteed to be saved.");
                 return null;
             }
+        }
+
+        private static JSONNode GetOutputCustomJsonData(BaseDifficulty difficulty)
+        {
+            var customData = difficulty.CustomData?.Clone() ?? new JSONObject();
+
+            if (difficulty.Time > 0) customData["time"] = Math.Round(difficulty.Time, 3);
+
+            SimpleJSONHelper.CleanObject(customData);
+
+            return customData;
         }
         
         public static JSONNode GetLightshowOutputJson(BaseDifficulty difficulty)
@@ -564,6 +579,7 @@ namespace Beatmap.V4
                 }
 
                 // Important!
+                LoadCustom(map, mainNode);
                 map.Notes.Sort();
                 map.Events.Sort();
                 map.Obstacles.Sort();
@@ -577,6 +593,27 @@ namespace Beatmap.V4
             {
                 Debug.LogException(e);
                 return null;
+            }
+        }
+
+        private static void LoadCustom(BaseDifficulty map, JSONNode mainNode)
+        {
+            if (mainNode["customData"] == null) return;
+            map.CustomData = mainNode["customData"];
+
+            var nodeEnum = mainNode["customData"].Clone().GetEnumerator();
+            while (nodeEnum.MoveNext())
+            {
+                var key = nodeEnum.Current.Key;
+                var node = nodeEnum.Current.Value;
+
+                switch (key)
+                {
+                    case "time":
+                        map.Time = node.AsFloat;
+                        map.CustomData.Remove(key);
+                        break;
+                }
             }
         }
 

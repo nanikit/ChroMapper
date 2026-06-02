@@ -43,6 +43,10 @@ namespace TestsEditMode
     ""spawnRotationsData"": [ {""t"": 0, ""r"": 15}, {""t"": 1, ""r"": 15} ],
     ""njsEvents"": [ {""b"": 1 } ],
     ""njsEventData"": [ {""p"": 1, ""e"": 2, ""d"": 3} ],
+    ""customData"": {
+        ""foo"": ""bar"",
+        ""time"": ""123.456""
+    }
 }
 ";
         private const string lightshowFileJson = @"
@@ -152,6 +156,7 @@ namespace TestsEditMode
             
             Assert.AreEqual("4.1.0",difficulty.Version);
             AssertBeatmap(difficulty, containsRotationEvent: true, containsNJSEvent: true);
+            AssertMappingTime(difficulty);
         }
         
         [Test]
@@ -171,6 +176,7 @@ namespace TestsEditMode
             var reparsed = V4Difficulty.GetFromJson(outputJson, "");
             
             AssertBeatmap(reparsed, containsRotationEvent: false, containsNJSEvent: true); // This should compatible stuff
+            AssertMappingTime(reparsed);
         }
 
         [Test]
@@ -312,6 +318,13 @@ namespace TestsEditMode
             {
                 Assert.AreEqual(0, difficulty.NJSEvents.Count);
             }
+        }
+
+        private static void AssertMappingTime(BaseDifficulty difficulty)
+        {
+            Assert.AreEqual(123.456f, difficulty.Time, 0.001);
+            Assert.AreEqual("bar", difficulty.CustomData["foo"].Value);
+            Assert.IsFalse(difficulty.CustomData.HasKey("time"));
         }
         
         private static void AssertLightshow(BaseDifficulty difficulty)
